@@ -7,7 +7,8 @@ module aqua_lend::vault {
     use aqua_lend::position::{Self, Position};
     use aqua_lend::market::{Self, Market};
 
-    public fun deposit<T>(
+    #[allow(lint(self_transfer))]
+    public fun new_deposit<T>(
         config: &mut GlobalConfig,
         coin: Coin<T>,
         price: u64,
@@ -29,11 +30,15 @@ module aqua_lend::vault {
         transfer::public_transfer(position, tx_context::sender(ctx));
     }
 
+
+
+    #[allow(lint(self_transfer))]
     public fun borrow<T> (
         config: &mut GlobalConfig,
         market: &mut Market<T>,
         position: &mut Position,
         amount: u128,
+        price: u64,
         ctx: &mut TxContext
     ) {
         config::assert_not_paused(config);
@@ -46,7 +51,7 @@ module aqua_lend::vault {
 
         assert!((amount + borrowed_value) <= max_borrow, 11);
 
-        let borrowed_balance = market::add_borrow<T>(market, position, amount);
+        let borrowed_balance = market::add_borrow<T>(market, position, amount, price);
         
         let borrowed_coin = coin::from_balance<T>(borrowed_balance, ctx);
         
@@ -58,6 +63,7 @@ module aqua_lend::vault {
         market: &mut Market<T>,
         position: &mut Position,
         coin: Coin<T>,
+        price: u64
     ) {
         config::assert_not_paused(config);
         let borrowed_value = position::get_borrowed_value(position);
@@ -66,27 +72,34 @@ module aqua_lend::vault {
 
         assert!((coin_value as u128) <= borrowed_value, 13);
         let coin_balance = coin::into_balance<T>(coin);
-        market::add_repay<T>(market, position, (coin_value as u128));
+        market::add_repay<T>(market, position, (coin_value as u128), price);
         market::add_deposits<T>(market, coin_balance);
     }
 
+    #[allow(lint(self_transfer))]
     public fun withdraw<T> (
         config: &mut GlobalConfig,
         market: &mut Market<T>,
         position: &mut Position,
         amount: u128,
+        price: u64,
+        ctx: &mut TxContext
     ) {
         config::assert_not_paused(config);
-        let deposited_amount= position::get_collateral_value(position);
         let borrowed_amount = position::get_borrowed_value(position);
-        let max_withdraw = deposited_amount - borrowed_amount;
-        assert!(max_withdraw <= amount, 14);
+        let collateral_value = position::get_collateral_value(position);
+        let collateral_factor = market::get_collateral_factor(market);
 
+        let required_collateral = (borrowed_amount * 10000) - (collateral_factor as u128);
+        let max_withdraw = collateral_value - required_collateral;
 
-        
+        assert!(max_withdraw <= amount, 14); // user is trying to withdraw more than collateral
+
+        let withdraw_balance = market::get_withdraw<T>(market, position, amount, price);
+        let withdraw_coin = coin::from_balance<T>(withdraw_balance, ctx);
+        transfer::public_transfer(withdraw_coin, tx_context::sender(ctx));
     }
 }
 
-// 1000 -> max borrow is 80%
-// but the use took only 700 still remaining 100 to take
-// how to get the value of that 100 
+// remove the deposts from the collateral_value
+// remove the deposits from the market total_deposits
