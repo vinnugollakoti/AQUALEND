@@ -54,11 +54,13 @@ module aqua_lend::market {
         market: &mut Market<T>,
         position: &mut Position,
         amount: u128,
+        price: u64
     ): Balance<T> {
-        let total_deposits = balance::value(&market.total_deposits);
-        assert!((total_deposits as u128) > amount, 12);
-        let borrowed_balance = balance::split(&mut market.total_deposits, (amount as u64));
-        position::increase_borrowed_value(position, amount);
+        let total_deposits = balance::value<T>(&market.total_deposits);
+        assert!((total_deposits as u128) >= amount, 12);
+        let borrowed_balance = balance::split<T>(&mut market.total_deposits, (amount as u64));
+        let value = amount * (price as u128);
+        position::increase_borrowed_value(position, value);
         market.total_borrows = market.total_borrows + amount;
 
         borrowed_balance
@@ -67,9 +69,24 @@ module aqua_lend::market {
     public fun add_repay<T>(
         market: &mut Market<T>,
         position: &mut Position,
-        amount: u128
+        amount: u128,
+        price: u64
     ) {
-        position::decrease_borrowed_value(position, (amount as u128));
+        let value = amount * (price as u128);
+        position::decrease_borrowed_value(position, value);
         market.total_borrows = market.total_borrows - amount;
+    }
+
+    public fun get_withdraw<T>(
+        market: &mut Market<T>,
+        position: &mut Position,
+        amount: u128,
+        price: u64
+    ): Balance<T> {
+        let value = amount * (price as u128);
+        position::decrease_collateral_value(position, value);
+
+        let withdraw_balance= balance::split<T>(&mut market.total_deposits, (amount as u64));
+        withdraw_balance
     }
 }

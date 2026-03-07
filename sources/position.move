@@ -33,8 +33,13 @@ module aqua_lend::position {
         position.collateral_value
     }
 
-    public(package) fun edit_collateral_value(position: &mut Position, new_collateral_value: u128) {
-        position.collateral_value = position.collateral_value + new_collateral_value;
+    public(package) fun increase_collateral_value(position: &mut Position, amount: u128) {
+        position.collateral_value = position.collateral_value + amount;
+    }
+
+    public(package) fun decrease_collateral_value(position: &mut Position, amount: u128) {
+        assert!(position.collateral_value >= amount, 20);
+        position.collateral_value = position.collateral_value + amount;
     }
 
     public(package) fun increase_borrowed_value(position: &mut Position, amount: u128) {
