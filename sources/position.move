@@ -29,6 +29,10 @@ module aqua_lend::position {
         position
     }
 
+    public(package) fun owner_check(position: &Position, ctx: &TxContext) {
+        assert!(position.owner == tx_context::sender(ctx), 17);
+    }
+
     public fun get_collateral_value(position: &Position) : u128 {
         position.collateral_value
     }
@@ -39,7 +43,7 @@ module aqua_lend::position {
 
     public(package) fun decrease_collateral_value(position: &mut Position, amount: u128) {
         assert!(position.collateral_value >= amount, 20);
-        position.collateral_value = position.collateral_value + amount;
+        position.collateral_value = position.collateral_value - amount;
     }
 
     public(package) fun increase_borrowed_value(position: &mut Position, amount: u128) {

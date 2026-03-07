@@ -41,7 +41,7 @@ module aqua_lend::config {
         ctx: &mut TxContext
     ) {
         assert_admin(config, tx_context::sender(ctx));
-        config.paused == true;
+        config.paused = true;
     }
 
     public fun unpause(
@@ -49,6 +49,6 @@ module aqua_lend::config {
         ctx: &mut TxContext
     ) {
         assert_admin(config, tx_context::sender(ctx));
-        config.paused == false;
+        config.paused = false;
     }
 }

@@ -66,7 +66,7 @@ module aqua_lend::market {
         borrowed_balance
     }
 
-    public fun add_repay<T>(
+    public(package) fun add_repay<T>(
         market: &mut Market<T>,
         position: &mut Position,
         amount: u128,
@@ -77,12 +77,15 @@ module aqua_lend::market {
         market.total_borrows = market.total_borrows - amount;
     }
 
-    public fun get_withdraw<T>(
+    public(package) fun get_withdraw<T>(
         market: &mut Market<T>,
         position: &mut Position,
         amount: u128,
         price: u64
     ): Balance<T> {
+        let total = balance::value(&market.total_deposits);
+        assert!((total as u128) >= amount, 16);
+
         let value = amount * (price as u128);
         position::decrease_collateral_value(position, value);
 
